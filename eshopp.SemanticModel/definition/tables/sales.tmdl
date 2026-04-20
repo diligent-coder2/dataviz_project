@@ -1,0 +1,144 @@
+table sales
+	lineageTag: c955f1ac-d608-4e78-92bb-46a99c370478
+
+	measure total_revenue = SUM(sales[discounted_price])
+		lineageTag: be8cb6d5-722e-43cb-9b96-548da8c0bfd0
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure total_units_sold = SUM(sales[sale_quantity])
+		formatString: 0
+		lineageTag: 0b369df2-b780-4dcd-a39d-cfb74db03341
+
+	measure discounted_revenue = ```
+			SUMX(sales, sales[sale_quantity] * sales[discounted_price]) 
+			```
+		lineageTag: 24966a84-263b-4ccc-a5de-1cb16dc33c31
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure revenue_in_feb =
+			
+			CALCULATE (
+			    sales[discounted_revenue],
+			    DATESINPERIOD ( dates[date], DATE( 2025, 02, 01 ), 1, MONTH )
+			)
+		lineageTag: d94a0c2f-2834-447d-8936-a47213f5e604
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column sale_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 28d10d9f-5ea6-4334-88f9-e4296136e8e0
+		summarizeBy: sum
+		sourceColumn: sale_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 82f4f839-0613-47e3-904f-9c358b82566e
+		summarizeBy: none
+		sourceColumn: date_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 66341a64-0edc-41f9-9e17-e681cf511094
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_id
+		dataType: int64
+		formatString: 0
+		lineageTag: e6a8c134-10ab-4aea-9aff-74ae8b5949b7
+		summarizeBy: none
+		sourceColumn: product_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 00afee72-b109-4252-b8f8-91e372cafead
+		summarizeBy: none
+		sourceColumn: store_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column sale_quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: daad323e-d809-4d77-bba3-b53303613268
+		summarizeBy: sum
+		sourceColumn: sale_quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column sale_discount
+		dataType: double
+		lineageTag: 300f0b2e-99b6-462e-8c70-ec7869c966d2
+		summarizeBy: sum
+		sourceColumn: sale_discount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column price = sales[sale_quantity] * RELATED(products[product_list_price])
+		lineageTag: cd681d54-4bbc-415f-9cdb-ccb5b6c005c2
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column discounted_price = sales[price] * (1 - sales[sale_discount])
+		lineageTag: 5c65ea22-f270-4427-94c3-840947683897
+		summarizeBy: sum
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column bulk_order = IF(sales[sale_quantity] > 3, True, False)
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 7effdca7-791e-40d3-a1d7-0b83a64f03b1
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_size =
+			
+			SWITCH(
+			    TRUE,
+			    sales[discounted_price] < 100, "Tiny",
+			    sales[discounted_price] < 200, "Mid",
+			    "Massive"
+			)
+		lineageTag: b6cbda47-0e4e-4778-844c-12e6442caac8
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition sales = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\Stanley\workspace\dataviz-project\sales.csv"),[Delimiter=",", Columns=7, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"sale_id", Int64.Type}, {"date_id", Int64.Type}, {"customer_id", Int64.Type}, {"product_id", Int64.Type}, {"store_id", Int64.Type}, {"sale_quantity", Int64.Type}, {"sale_discount", type number}}),
+				    #"Removed Duplicates" = Table.Distinct(#"Changed Type", {"sale_id"})
+				in
+				    #"Removed Duplicates"
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+

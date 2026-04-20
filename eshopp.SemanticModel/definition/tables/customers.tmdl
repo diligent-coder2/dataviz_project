@@ -1,0 +1,92 @@
+table customers
+	lineageTag: 923a271b-52cc-412a-828c-1ecad733c93b
+
+	measure customer_avg_age = AVERAGE(customers[customer_age])
+		lineageTag: 7d7ab688-c6e5-48e2-a432-641ef326b02e
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column customer_id
+		dataType: int64
+		formatString: 0
+		lineageTag: dfdd4d52-c23e-4921-8d95-2bec597b04d5
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_name
+		dataType: string
+		lineageTag: fdf052f6-067d-42b1-b6f3-f3ebc2cac807
+		summarizeBy: none
+		sourceColumn: customer_name
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_payment_type
+		dataType: string
+		lineageTag: 44219098-3910-484c-95cd-7d7b2792437a
+		summarizeBy: none
+		sourceColumn: customer_payment_type
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_age
+		dataType: int64
+		formatString: 0
+		lineageTag: 5bbb9c55-e3c5-4899-aa91-80177e151f0b
+		summarizeBy: sum
+		sourceColumn: customer_age
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_region
+		dataType: string
+		lineageTag: e3ab61d1-e6cb-455f-9b59-6345f2bb217c
+		summarizeBy: none
+		sourceColumn: customer_region
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_signup_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 4ff5bb52-5c2b-4e06-8fdd-09c6061f9c49
+		summarizeBy: none
+		sourceColumn: customer_signup_date
+
+		variation Variation
+			isDefault
+			relationship: 9543b0f2-730a-46a4-b2bc-09252ddc158a
+			defaultHierarchy: LocalDateTable_d21f6a30-96f8-4592-89f7-8a0bf508233a.'Date Hierarchy'
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition customers = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\Stanley\workspace\dataviz-project\customers.csv"),[Delimiter=",", Columns=6, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"customer_id", Int64.Type}, {"customer_name", type text}, {"customer_payment_type", type text}, {"customer_age", Int64.Type}, {"customer_region", type text}, {"customer_signup_date", type date}})
+				in
+				    #"Changed Type"
+
+	changedProperty = IsHidden
+
+	annotation PBI_ResultType = Table
+
